@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Big 3 Arena</title><style>
 *{box-sizing:border-box}body{margin:0;background:#10131e;color:white;font:16px system-ui;text-align:center}main{max-width:960px;margin:auto;padding:12px}canvas{width:100%;height:auto;display:block;border:1px solid #68758c;border-radius:8px;background:#263b55 url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22900%22%20height%3D%22480%22%3E%3Crect%20width%3D%22900%22%20height%3D%22480%22%20fill%3D%22%2315263f%22%2F%3E%3Ccircle%20cx%3D%22450%22%20cy%3D%22100%22%20r%3D%2250%22%20fill%3D%22%23cbd5e1%22%2F%3E%3Cpath%20d%3D%22M0%20390h900v90H0z%22%20fill%3D%22%2346515e%22%2F%3E%3Cpath%20d%3D%22M30%20200h70v190H30zM700%20220h70v170h-70z%22%20fill%3D%22%23263b55%22%2F%3E%3Ctext%20x%3D%22450%22%20y%3D%22240%22%20text-anchor%3D%22middle%22%20fill%3D%22white%22%20font-size%3D%2225%22%3ELoading%20engine...%3C%2Ftext%3E%3C%2Fsvg%3E') center/cover no-repeat;touch-action:none}.controls{display:flex;justify-content:space-between;gap:12px;margin-top:12px}button{background:#26354d;color:white;border:1px solid #8595ae;border-radius:10px;padding:14px;font-weight:bold;font-size:14px;min-height:48px;touch-action:none;user-select:none}.pad{display:flex;gap:8px}#status{min-height:26px;color:#e7c56c}h1{margin:6px}p{margin:8px}
-</style></head><body><main><script>window.addEventListener('error',function(e){var el=document.getElementById('status');if(el)el.textContent='Erreur moteur : '+e.message;});</script><h1>BIG 3 ARENA</h1><p>Moteur autonome • combat amélioré</p><canvas id="game" width="900" height="480" aria-label="Arène de combat"></canvas><p id="status">Combat d'entraînement • spécial à 50% d'énergie</p><div class="controls"><div class="pad"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="pad"><button data-key="jump">SAUT</button><button data-key="attack">ATTAQUE</button><button id="special">SPÉCIAL</button></div></div><button id="restart">Recommencer</button><p>Clavier : flèches, Z pour sauter, X pour attaquer, C pour le spécial.</p></main><script>
+</style></head><body><main><script>window.addEventListener('error',function(e){var el=document.getElementById('status');if(el)el.textContent='Erreur moteur : '+e.message;});</script><h1>BIG 3 ARENA</h1><p>Moteur autonome • combat amélioré</p><canvas id="game" width="900" height="480" aria-label="Arène de combat"></canvas><p id="status">Combat d'entraînement • spécial à 50% d'énergie</p><div class="controls"><div class="pad"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="pad"><button data-key="jump">SAUT</button><button data-key="attack">ATTAQUE</button><button id="special">SPÉCIAL</button></div></div><button id="restart">Recommencer</button><p><label>Importer la planche de 8 sprites : <input id="spriteSheet" type="file" accept="image/*"></label></p><p>Clavier : flèches, Z pour sauter, X pour attaquer, C pour le spécial.</p></main><script>
 (()=>{
 'use strict';
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),held={};const ground=390;
@@ -12,7 +12,47 @@ function reset(){player={x:170,y:ground,v:0,h:100,a:0,dir:1,color:'#36c8f5'};ene
 function hit(f,t){if(f.a>0||done)return;f.a=22;if(Math.abs(f.x-t.x)<100&&Math.abs(f.y-t.y)<65){t.h=Math.max(0,t.h-12);if(f===player){combo=performance.now()-lastHit<1000?combo+1:1;lastHit=performance.now();energy=Math.min(100,energy+15);shake=6;freeze=3;}sparks.push({x:t.x,y:t.y-70,t:18});}}
 function special(){if(done||player.a>0||energy<50)return;energy-=50;player.a=25;shots.push({x:player.x+player.dir*45,y:player.y-65,dir:player.dir});}
 function update(f){f.y+=f.v;f.v+=.65;if(f.y>=ground){f.y=ground;f.v=0;}f.x=Math.max(40,Math.min(860,f.x));if(f.a>0)f.a--;}
+
+// Optional illustrated sprite sheet: 4 columns (idle, run, jump, attack), 2 rows (Azure, Ember).
+const spriteFrames=[];
+function decodeSheet(img){
+ const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+ if(!w||!h)throw Error('Image vide');
+ const source=document.createElement('canvas');source.width=w;source.height=h;
+ const sc=source.getContext('2d',{willReadFrequently:true});sc.drawImage(img,0,0);
+ const raw=sc.getImageData(0,0,w,h),p=raw.data;
+ // Remove only light neutral background connected to cell borders, not costume highlights.
+ for(let row=0;row<2;row++)for(let col=0;col<4;col++){
+  const x0=Math.floor(col*w/4),x1=Math.floor((col+1)*w/4),y0=Math.floor(row*h/2),y1=Math.floor((row+1)*h/2),cw=x1-x0,ch=y1-y0;
+  const queue=new Int32Array(cw*ch);let head=0,tail=0;const seen=new Uint8Array(cw*ch);
+  function push(x,y){if(x<0||y<0||x>=cw||y>=ch)return;const j=y*cw+x;if(seen[j])return;seen[j]=1;const i=((y+y0)*w+x+x0)*4;const R=p[i],G=p[i+1],B=p[i+2];if(p[i+3]<20||(Math.min(R,G,B)>155&&Math.max(R,G,B)-Math.min(R,G,B)<24)){queue[tail++]=j;}}
+  for(let x=0;x<cw;x++){push(x,0);push(x,ch-1);}for(let y=0;y<ch;y++){push(0,y);push(cw-1,y);}
+  while(head<tail){const j=queue[head++],x=j%cw,y=Math.floor(j/cw),i=((y+y0)*w+x+x0)*4;p[i+3]=0;push(x+1,y);push(x-1,y);push(x,y+1);push(x,y-1);}
+ }
+ sc.putImageData(raw,0,0);const frames=[];
+ for(let row=0;row<2;row++)for(let col=0;col<4;col++){
+  const x0=Math.floor(col*w/4),x1=Math.floor((col+1)*w/4),y0=Math.floor(row*h/2),y1=Math.floor((row+1)*h/2);
+  let l=x1,t=y1,r=x0,b=y0;
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){if(p[(y*w+x)*4+3]>60){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}}
+  if(r<l||b<t)throw Error('Une pose est vide : '+(row*4+col+1));
+  const c=document.createElement('canvas');c.width=r-l+1;c.height=b-t+1;c.getContext('2d').drawImage(source,l,t,c.width,c.height,0,0,c.width,c.height);frames.push(c);
+ }
+ return frames;
+}
+function installSheet(img){try{const frames=decodeSheet(img);spriteFrames.splice(0,spriteFrames.length,...frames);status.textContent='8 sprites chargés • Azure et Ember prêts';}catch(e){status.textContent='Image non utilisable : '+e.message;}}
+const importSheet=document.getElementById('spriteSheet');
+importSheet.addEventListener('change',()=>{const file=importSheet.files[0];if(!file)return;const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{installSheet(img);URL.revokeObjectURL(url);};img.onerror=()=>{status.textContent='Impossible de lire cette image';URL.revokeObjectURL(url);};img.src=url;});
+const bundledSheet=new Image();bundledSheet.onload=()=>installSheet(bundledSheet);bundledSheet.src='assets/spritesheet.png';
+function illustratedFighter(f){
+ if(spriteFrames.length!==8)return false;
+ const azure=f===player?choice===0:choice!==0,row=azure?0:1;
+ const moving=f===player?(held.left||held.right):Math.abs(enemy.x-player.x)>80;
+ const pose=f.a>12?3:f.y<ground?2:moving?1:0;
+ const img=spriteFrames[row*4+pose],height=pose===3?130:145,width=height*img.width/img.height;
+ ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.dir,1);ctx.drawImage(img,-width*.46,-height,width,height);ctx.restore();return true;
+}
 function fighter(f){
+if(illustratedFighter(f))return;
 const t=performance.now()/170, moving=f===player?(held.left||held.right):Math.abs(enemy.x-player.x)>80, swing=f.a>12, jump=f.y<ground;
 ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.dir,1);
 const ink='#101827',skin='#e5aa83',azure=f===player?choice===0:choice!==0,cloth=azure?'#147eaa':'#b34a32',light=azure?'#75e8ff':'#ffd080',hair=azure?'#14253c':'#e9ae55';
@@ -40,6 +80,6 @@ function menuInput(k){if(mode==='title'){if(k==='attack'){mode='select';status.t
 function frame(){if(mode!=='fight'){draw();ctx.fillStyle='rgba(8,14,30,.82)';ctx.fillRect(0,0,900,480);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 42px sans-serif';ctx.fillText(mode==='title'?'BIG 3 ARENA':'CHOISIS TON COMBATTANT',450,125);ctx.font='24px sans-serif';ctx.fillText(mode==='title'?'Combat • Aventure • Entraînement':choice===0?'AZURE':'EMBER',450,220);ctx.fillStyle='#72e6ff';ctx.fillText(mode==='title'?'Appuie sur ATTAQUE pour commencer':'GAUCHE / DROITE • ATTAQUE pour valider',450,330);ctx.textAlign='left';if(mode==='select'){for(let i=0;i<2;i++){const x=i?600:300;ctx.strokeStyle=choice===i?'#ffe07a':'#64748b';ctx.lineWidth=choice===i?5:2;ctx.strokeRect(x-90,145,180,150);const saved=choice;choice=i;portrait(x,i);choice=saved;ctx.fillStyle='#fff';ctx.font='bold 18px sans-serif';ctx.fillText(i?'EMBER':'AZURE',x-40,285);}}requestAnimationFrame(frame);return;}if(freeze>0){freeze--;draw();requestAnimationFrame(frame);return;}if(!done){player.x+=(held.right?5:0)-(held.left?5:0);player.dir=enemy.x>=player.x?1:-1;enemy.dir=enemy.x>=player.x?-1:1;if(held.jump&&player.y===ground)player.v=-13;if(held.attack)hit(player,enemy);if(held.special)special();if(Math.abs(enemy.x-player.x)>80)enemy.x+=enemy.dir*1.7;else if(Math.random()<.025)hit(enemy,player);update(player);update(enemy);if(!player.h||!enemy.h){done=true;status.textContent=player.h?'Victoire !':'Défaite !';}}shots=shots.filter(q=>{q.x+=q.dir*8;if(Math.abs(q.x-enemy.x)<28&&Math.abs(q.y-(enemy.y-65))<45){enemy.h=Math.max(0,enemy.h-25);sparks.push({x:q.x,y:q.y,t:18});shake=12;freeze=6;return false;}return q.x>0&&q.x<900;});sparks=sparks.filter(v=>--v.t>0);if(combo&&performance.now()-lastHit>1000)combo=0;ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.8;}draw();ctx.restore();requestAnimationFrame(frame);}
 for(const b of document.querySelectorAll('[data-key],#special')){const k=b.id==='special'?'special':b.dataset.key;b.addEventListener('pointerdown',ev=>{ev.preventDefault();if(menuInput(k))return;held[k]=true;b.setPointerCapture(ev.pointerId);});for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>held[k]=false);}
 const keys={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',z:'jump',x:'attack',c:'special'};for(const [event,value] of [['keydown',true],['keyup',false]])window.addEventListener(event,ev=>{const k=keys[ev.key];if(k){ev.preventDefault();if(value&&!ev.repeat&&menuInput(k))return;held[k]=value;}});document.getElementById('restart').addEventListener('click',reset);
-reset();draw();status.textContent='Moteur démarré • version 4 • sprites';requestAnimationFrame(frame);
+reset();draw();status.textContent='Moteur prêt • importe la planche pour activer les sprites illustrés';requestAnimationFrame(frame);
 })();
 </script></body></html>
