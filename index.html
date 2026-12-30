@@ -55,7 +55,7 @@ function permanentFighter(f){
  const azure=f===player?choice===0:choice!==0;
  const moving=f===player?(held.left||held.right):Math.abs(enemy.x-player.x)>80;
  const pose=f.a>12?'attack':f.y<ground?'jump':moving?'walk':'idle';
- const name=azure?(pose==='idle'?'azure':'azure-'+pose):'ember';
+ const name=pose==='idle'?(azure?'azure':'ember'):(azure?'azure':'ember')+'-'+pose;
  const img=sprites[name];if(!img||!img.complete||!img.naturalWidth)return false;
  const color=azure?'#67e8f9':'#ffad55',t=performance.now()/160;
  const bob=pose==='idle'?Math.sin(t)*2:pose==='walk'?Math.abs(Math.sin(t))*4:0;
