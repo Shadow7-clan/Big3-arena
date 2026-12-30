@@ -31,6 +31,7 @@ let enemyJumpAt=0;let audioCtx;function sound(type){try{audioCtx=audioCtx||new(w
 const spriteFrames=[];
 function decodeSheet(img){
  const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+ if(w*h>16000000)throw Error('Image trop grande (maximum 16 mégapixels)');
  if(!w||!h)throw Error('Image vide');
  const source=document.createElement('canvas');source.width=w;source.height=h;
  const sc=source.getContext('2d',{willReadFrequently:true});sc.drawImage(img,0,0);
@@ -62,8 +63,12 @@ function illustratedFighter(f){
  const azure=f.azure??(f===player?choice===0:choice!==0),row=azure?0:1;
  const moving=f===player?(held.left||held.right):Math.abs(enemy.x-player.x)>80;
  const pose=f.a>12?3:f.y<ground?2:moving?1:0;
- const img=spriteFrames[row*4+pose],height=pose===3?130:145,width=height*img.width/img.height;
- ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.dir,1);ctx.drawImage(img,-width*.46,-height,width,height);ctx.restore();return true;
+ const img=spriteFrames[row*4+pose],reference=Math.max(...spriteFrames.slice(row*4,row*4+4).map(frame=>frame.height));
+ const scale=145/reference,width=img.width*scale,height=img.height*scale;
+ const motion=performance.now()/140,bob=pose===0?Math.sin(motion)*2:pose===1?Math.abs(Math.sin(motion))*3:0;
+ ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.dir,1);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ if(pose===3){ctx.shadowColor=azure?'#67e8f9':'#ffad55';ctx.shadowBlur=12;}
+ ctx.drawImage(img,-width*.48,-height+bob,width,height);ctx.restore();return true;
 }
 function permanentFighter(f){
  const azure=f.azure??(f===player?choice===0:choice!==0);
