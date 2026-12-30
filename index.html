@@ -57,7 +57,7 @@ function decodeSheet(img){
 function installSheet(img){try{const frames=decodeSheet(img);spriteFrames.splice(0,spriteFrames.length,...frames);status.textContent='8 sprites chargés • Azure et Ember prêts';}catch(e){status.textContent='Image non utilisable : '+e.message;}}
 const importSheet=document.getElementById('spriteSheet');
 importSheet.addEventListener('change',()=>{const file=importSheet.files[0];if(!file)return;const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{installSheet(img);URL.revokeObjectURL(url);};img.onerror=()=>{status.textContent='Impossible de lire cette image';URL.revokeObjectURL(url);};img.src=url;});
-const bundledSheet=new Image();bundledSheet.onload=()=>installSheet(bundledSheet);bundledSheet.src='assets/spritesheet.png';
+const bundledSheet=new Image();bundledSheet.onload=()=>installSheet(bundledSheet);bundledSheet.src='assets/spritesheet.svg';
 function illustratedFighter(f){
  if(spriteFrames.length!==8)return false;
  const azure=f.azure??(f===player?choice===0:choice!==0),row=azure?0:1;
