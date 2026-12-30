@@ -51,8 +51,23 @@ function illustratedFighter(f){
  const img=spriteFrames[row*4+pose],height=pose===3?130:145,width=height*img.width/img.height;
  ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.dir,1);ctx.drawImage(img,-width*.46,-height,width,height);ctx.restore();return true;
 }
+function permanentFighter(f){
+ const azure=f===player?choice===0:choice!==0;
+ const moving=f===player?(held.left||held.right):Math.abs(enemy.x-player.x)>80;
+ const pose=f.a>12?'attack':f.y<ground?'jump':moving?'walk':'idle';
+ const name=azure?(pose==='idle'?'azure':'azure-'+pose):'ember';
+ const img=sprites[name];if(!img||!img.complete||!img.naturalWidth)return false;
+ const color=azure?'#67e8f9':'#ffad55',t=performance.now()/160;
+ const bob=pose==='idle'?Math.sin(t)*2:pose==='walk'?Math.abs(Math.sin(t))*4:0;
+ ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.dir,1);
+ ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(0,2,32,6,0,0,Math.PI*2);ctx.fill();
+ if(pose==='walk'){ctx.strokeStyle=color;ctx.globalAlpha=.35;ctx.lineWidth=2;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-32-i*12,-20-i*9);ctx.lineTo(-10-i*12,-20-i*9);ctx.stroke();}ctx.globalAlpha=1;}
+ ctx.drawImage(img,-49,-145+bob,98,147);
+ if(pose==='attack'){ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();ctx.arc(27,-80,42,-.55,.65);ctx.stroke();}
+ ctx.restore();return true;
+}
 function fighter(f){
-if(illustratedFighter(f))return;
+if(illustratedFighter(f)||permanentFighter(f))return;
 const t=performance.now()/170, moving=f===player?(held.left||held.right):Math.abs(enemy.x-player.x)>80, swing=f.a>12, jump=f.y<ground;
 ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.dir,1);
 const ink='#101827',skin='#e5aa83',azure=f===player?choice===0:choice!==0,cloth=azure?'#147eaa':'#b34a32',light=azure?'#75e8ff':'#ffd080',hair=azure?'#14253c':'#e9ae55';
@@ -80,6 +95,6 @@ function menuInput(k){if(mode==='title'){if(k==='attack'){mode='select';status.t
 function frame(){if(mode!=='fight'){draw();ctx.fillStyle='rgba(8,14,30,.82)';ctx.fillRect(0,0,900,480);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 42px sans-serif';ctx.fillText(mode==='title'?'BIG 3 ARENA':'CHOISIS TON COMBATTANT',450,125);ctx.font='24px sans-serif';ctx.fillText(mode==='title'?'Combat • Aventure • Entraînement':choice===0?'AZURE':'EMBER',450,220);ctx.fillStyle='#72e6ff';ctx.fillText(mode==='title'?'Appuie sur ATTAQUE pour commencer':'GAUCHE / DROITE • ATTAQUE pour valider',450,330);ctx.textAlign='left';if(mode==='select'){for(let i=0;i<2;i++){const x=i?600:300;ctx.strokeStyle=choice===i?'#ffe07a':'#64748b';ctx.lineWidth=choice===i?5:2;ctx.strokeRect(x-90,145,180,150);const saved=choice;choice=i;portrait(x,i);choice=saved;ctx.fillStyle='#fff';ctx.font='bold 18px sans-serif';ctx.fillText(i?'EMBER':'AZURE',x-40,285);}}requestAnimationFrame(frame);return;}if(freeze>0){freeze--;draw();requestAnimationFrame(frame);return;}if(!done){player.x+=(held.right?5:0)-(held.left?5:0);player.dir=enemy.x>=player.x?1:-1;enemy.dir=enemy.x>=player.x?-1:1;if(held.jump&&player.y===ground)player.v=-13;if(held.attack)hit(player,enemy);if(held.special)special();if(Math.abs(enemy.x-player.x)>80)enemy.x+=enemy.dir*1.7;else if(Math.random()<.025)hit(enemy,player);update(player);update(enemy);if(!player.h||!enemy.h){done=true;status.textContent=player.h?'Victoire !':'Défaite !';}}shots=shots.filter(q=>{q.x+=q.dir*8;if(Math.abs(q.x-enemy.x)<28&&Math.abs(q.y-(enemy.y-65))<45){enemy.h=Math.max(0,enemy.h-25);sparks.push({x:q.x,y:q.y,t:18});shake=12;freeze=6;return false;}return q.x>0&&q.x<900;});sparks=sparks.filter(v=>--v.t>0);if(combo&&performance.now()-lastHit>1000)combo=0;ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.8;}draw();ctx.restore();requestAnimationFrame(frame);}
 for(const b of document.querySelectorAll('[data-key],#special')){const k=b.id==='special'?'special':b.dataset.key;b.addEventListener('pointerdown',ev=>{ev.preventDefault();if(menuInput(k))return;held[k]=true;b.setPointerCapture(ev.pointerId);});for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>held[k]=false);}
 const keys={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',z:'jump',x:'attack',c:'special'};for(const [event,value] of [['keydown',true],['keyup',false]])window.addEventListener(event,ev=>{const k=keys[ev.key];if(k){ev.preventDefault();if(value&&!ev.repeat&&menuInput(k))return;held[k]=value;}});document.getElementById('restart').addEventListener('click',reset);
-reset();draw();status.textContent='Moteur prêt • importe la planche pour activer les sprites illustrés';requestAnimationFrame(frame);
+reset();draw();status.textContent='Sprites SVG intégrés • planche illustrée facultative';requestAnimationFrame(frame);
 })();
 </script></body></html>
