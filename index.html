@@ -81,6 +81,18 @@ function permanentFighter(f){
  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(0,2,32,6,0,0,Math.PI*2);ctx.fill();
  if(pose==='walk'){ctx.strokeStyle=color;ctx.globalAlpha=.35;ctx.lineWidth=2;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-32-i*12,-20-i*9);ctx.lineTo(-10-i*12,-20-i*9);ctx.stroke();}ctx.globalAlpha=1;}
  ctx.rotate(jumpTilt);ctx.scale(1,runScale);ctx.drawImage(img,-49,-145+bob-attackPulse,98,147);
+const skin='#e8b58e',dark='#14233a',cloth=azure?'#247eaa':'#a84536',light=azure?'#8bf1ff':'#ffd075';
+ctx.save();ctx.translate(0,bob-attackPulse);
+ctx.fillStyle=dark;ctx.beginPath();ctx.moveTo(-18,-114);ctx.lineTo(-25,-134);ctx.lineTo(-12,-130);ctx.lineTo(-9,-147);ctx.lineTo(0,-135);ctx.lineTo(10,-148);ctx.lineTo(12,-132);ctx.lineTo(25,-139);ctx.lineTo(18,-117);ctx.fill();
+ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(0,-112,12,14,0,0,Math.PI*2);ctx.fill();
+ctx.strokeStyle=dark;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(2,-115);ctx.lineTo(12,-117);ctx.stroke();
+ctx.fillStyle='#fff';ctx.fillRect(5,-113,7,2);ctx.fillStyle=light;ctx.fillRect(9,-113,3,2);
+ctx.fillStyle=cloth;ctx.beginPath();ctx.moveTo(-16,-91);ctx.lineTo(-28,-61);ctx.lineTo(-19,-43);ctx.lineTo(-9,-45);ctx.lineTo(-16,-64);ctx.lineTo(-10,-84);ctx.fill();
+ctx.beginPath();ctx.moveTo(15,-91);ctx.lineTo(27,-65);ctx.lineTo(20,-44);ctx.lineTo(10,-46);ctx.lineTo(17,-65);ctx.lineTo(9,-84);ctx.fill();
+ctx.fillStyle=light;ctx.beginPath();ctx.moveTo(-13,-87);ctx.lineTo(-3,-82);ctx.lineTo(0,-54);ctx.lineTo(-8,-48);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(13,-87);ctx.lineTo(3,-82);ctx.lineTo(0,-54);ctx.lineTo(8,-48);ctx.closePath();ctx.fill();
+ctx.strokeStyle=dark;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-17,-49);ctx.lineTo(17,-49);ctx.stroke();
+ctx.fillStyle=light;ctx.fillRect(-3,-52,6,5);
+ctx.restore();
  if(pose==='attack'){ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();ctx.arc(27,-80,42,-.55,.65);ctx.stroke();for(let i=0;i<3;i++){ctx.globalAlpha=.5;ctx.beginPath();ctx.moveTo(50+i*8,-88+i*10);ctx.lineTo(78+i*8,-98+i*10);ctx.stroke();}ctx.globalAlpha=1;}
  ctx.restore();return true;
 }
