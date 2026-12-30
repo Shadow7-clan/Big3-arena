@@ -78,6 +78,10 @@ function permanentFighter(f){
  const color=azure?'#67e8f9':'#ffad55',t=performance.now()/160;
  const bob=pose==='idle'?Math.sin(t)*2:pose==='walk'?Math.abs(Math.sin(t))*4:0;
  ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.dir,1);
+ if(pose==='idle'||pose==='jump'){
+ ctx.save();ctx.globalAlpha=.12+.07*Math.sin(t*2);ctx.strokeStyle=color;ctx.lineWidth=2;
+ for(let k=0;k<3;k++){ctx.beginPath();ctx.ellipse(0,-68,36+k*7,66+k*5,t*.03+k*.15,0,Math.PI*2);ctx.stroke();}
+ ctx.restore();}
  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(0,2,32,6,0,0,Math.PI*2);ctx.fill();
  if(pose==='walk'){ctx.strokeStyle=color;ctx.globalAlpha=.35;ctx.lineWidth=2;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-32-i*12,-20-i*9);ctx.lineTo(-10-i*12,-20-i*9);ctx.stroke();}ctx.globalAlpha=1;}
  ctx.rotate(jumpTilt);ctx.scale(1,runScale);ctx.drawImage(img,-49,-145+bob-attackPulse,98,147);
