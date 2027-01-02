@@ -71,19 +71,19 @@ function permanentFighter(f){
  const base=['azure','ember','nova'][character]||'azure';
  const pose=f.stun>0?'hit':f.a>12?'attack':f.y<ground?'jump':(f===player?(held.left||held.right):Math.abs(enemy.x-player.x)>80)?'walk':'idle';
  // Use the dedicated illustrated SVG for each action instead of reusing the idle pose.
- const img=sprites[pose==='idle'?base:base+'-'+pose]||sprites[base];
+ const img=sprites[base];
  if(!img||!img.complete||!img.naturalWidth)return false;
  const t=performance.now()/115;
- const bob=pose==='idle'?Math.sin(t*.7)*2.2:pose==='walk'?Math.abs(Math.sin(t))*3.8:0;
- const lean=pose==='attack'?.12:pose==='hit' ? -.16:pose==='jump'?-.08:pose==='walk'?Math.sin(t)*.035:0;
- const scaleY=pose==='attack'?1.035:pose==='jump'?.97:1;
+ const bob=pose==='idle'?Math.sin(t*.7)*2.2:pose==='walk'?Math.abs(Math.sin(t))*5.2:pose==='jump'?-2:0;
+ const lean=pose==='attack'?.2:pose==='hit' ? -.2:pose==='jump'?-.13:pose==='walk'?Math.sin(t)*.055:0;
+ const scaleY=pose==='attack'?1.055:pose==='jump'?.94:pose==='hit'?.97:1;
  const glow=charColor(character);
  ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.dir,1);ctx.rotate(lean);ctx.scale(1,scaleY);
  ctx.fillStyle='rgba(0,0,0,.34)';ctx.beginPath();ctx.ellipse(0,1,36,7,0,0,Math.PI*2);ctx.fill();
  ctx.save();ctx.globalAlpha=.2;ctx.shadowColor=glow;ctx.shadowBlur=24;ctx.drawImage(img,-72,-181+bob,144,182);ctx.restore();
  ctx.drawImage(img,-72,-181+bob,144,182);
  if(pose==='walk'){ctx.globalAlpha=.28;ctx.strokeStyle=glow;ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-48-i*9,-38-i*8);ctx.lineTo(-22-i*9,-38-i*8);ctx.stroke();}}
- if(pose==='attack'){ctx.globalAlpha=.85;ctx.strokeStyle=glow;ctx.shadowColor=glow;ctx.shadowBlur=16;ctx.lineWidth=5;ctx.beginPath();ctx.arc(25,-91,56,-.65,.58);ctx.stroke();ctx.globalAlpha=.55;ctx.lineWidth=2;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(40+i*7,-108+i*11);ctx.lineTo(78+i*7,-119+i*11);ctx.stroke();}}
+ if(pose==='jump'){ctx.globalAlpha=.55;ctx.strokeStyle=glow;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,-8,40,9,0,0,Math.PI*2);ctx.stroke();}if(pose==='attack'){ctx.globalAlpha=.85;ctx.strokeStyle=glow;ctx.shadowColor=glow;ctx.shadowBlur=16;ctx.lineWidth=5;ctx.beginPath();ctx.arc(25,-91,56,-.65,.58);ctx.stroke();ctx.globalAlpha=.55;ctx.lineWidth=2;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(40+i*7,-108+i*11);ctx.lineTo(78+i*7,-119+i*11);ctx.stroke();}}
  if(pose==='hit'){ctx.globalAlpha=.65;ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-44,-110);ctx.lineTo(-60,-126);ctx.moveTo(38,-124);ctx.lineTo(53,-140);ctx.stroke();}
  ctx.restore();return true;
 }
