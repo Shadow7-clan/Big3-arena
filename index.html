@@ -65,7 +65,7 @@ const importSheet=document.getElementById('spriteSheet');
 importSheet.addEventListener('change',()=>{const file=importSheet.files[0];if(!file)return;const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{installSheet(img);URL.revokeObjectURL(url);};img.onerror=()=>{status.textContent='Impossible de lire cette image';URL.revokeObjectURL(url);};img.src=url;});
 const bundledSheet=new Image();bundledSheet.onload=()=>installSheet(bundledSheet);bundledSheet.src='assets/spritesheet.svg';
 function illustratedFighter(f){
- if(spriteFrames.length!==8)return false;
+ if(f.stun>0||spriteFrames.length!==8)return false;
  const character=f.character??(f===player?choice:(choice+1)%3),azure=character===0,row=azure?0:1;
  const moving=f===player?(held.left||held.right):Math.abs(enemy.x-player.x)>80;
  const pose=f.a>12?3:f.y<ground?2:moving?1:0;
